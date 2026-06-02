@@ -45,6 +45,7 @@ export function createStore(dbPath) {
     WHERE wa_id=@waId
   `);
   const bumpAttempts = db.prepare('UPDATE messages SET attempts = attempts + 1, updated_at=@now WHERE wa_id=@waId');
+  const resetProcessingStmt = db.prepare("UPDATE messages SET status='pending', updated_at=@now WHERE status='processing'");
 
   function update(waId, fields) {
     const cur = get.get(waId);
@@ -72,6 +73,9 @@ export function createStore(dbPath) {
     },
     getUnprocessed() {
       return unprocessed.all();
+    },
+    resetProcessing() {
+      return resetProcessingStmt.run({ now: now() }).changes;
     },
     markProcessing(waId) {
       update(waId, { status: 'processing' });

@@ -69,3 +69,13 @@ test('incrementAttempts increases the counter', () => {
   assert.equal(store.incrementAttempts('wa1'), 1);
   assert.equal(store.incrementAttempts('wa1'), 2);
 });
+
+test('resetProcessing moves processing rows back to pending', () => {
+  const store = freshStore();
+  store.insertMessage(msg);
+  store.markProcessing('wa1');
+  assert.equal(store.getMessage('wa1').status, 'processing');
+  const n = store.resetProcessing();
+  assert.equal(n, 1);
+  assert.equal(store.getMessage('wa1').status, 'pending');
+});

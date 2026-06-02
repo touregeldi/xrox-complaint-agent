@@ -16,9 +16,15 @@ export function createLinearAdapter(sdk, config) {
       });
       return res.nodes.map((n) => ({ id: n.id, identifier: n.identifier, title: n.title }));
     },
+    // Known Phase 1 limitation: createIssue does two round-trips (create, then fetch
+    // full issue for identifier/url). If the second call fails after the first
+    // succeeds, triage retries and may create a duplicate issue; the findDuplicate
+    // step before creation mitigates this on retry. Phase 2 can drop the second
+    // round-trip (triage only needs issue.id).
     async createIssue({ teamId, title, description, labelIds }) {
       const payload = await sdk.createIssue({ teamId, title, description, labelIds });
       const issue = await payload.issue;
+      if (!issue) throw new Error('Linear createIssue returned no issue');
       return { id: issue.id, identifier: issue.identifier, url: issue.url };
     },
     async addComment({ issueId, body }) {

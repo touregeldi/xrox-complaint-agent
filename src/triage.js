@@ -26,6 +26,8 @@ export async function triageMessage(ctx, waId) {
     const openIssues = await linear.listOpenIssues();
     const dupId = await findDuplicate(anthropic, classification, openIssues, { model: config.classifierModel });
     if (dupId) {
+      // Untrusted group text is safe here: it is posted to Linear (rendered as a
+      // blockquote), not sent back to an LLM. Do not reuse this body in a prompt.
       await linear.addComment({
         issueId: dupId,
         body: `Похожая жалоба из чата (WhatsApp id ${msg.wa_id}):\n\n> ${msg.body}`,
