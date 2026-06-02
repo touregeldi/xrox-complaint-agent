@@ -33,3 +33,34 @@ test('title is truncated to 80 chars', () => {
   const p = buildIssuePayload({ message, classification: cls, config });
   assert.ok(p.title.length <= 80);
 });
+
+test('quoted_body appears in the description when present', () => {
+  const cls = { cls: 'bug', summary: 'Бот молчит', severity: 'high', botRef: '379' };
+  const msg = { ...message, quoted_body: 'это про бота 379' };
+  const p = buildIssuePayload({ message: msg, classification: cls, config });
+  assert.match(p.description, /Цитата: это про бота 379/);
+});
+
+test('severity and bot lines appear when present, absent otherwise', () => {
+  const withBoth = buildIssuePayload({
+    message, config,
+    classification: { cls: 'bug', summary: 's', severity: 'high', botRef: '379' },
+  });
+  assert.match(withBoth.description, /Серьёзность: high/);
+  assert.match(withBoth.description, /Бот\/бизнес: 379/);
+
+  const withNeither = buildIssuePayload({
+    message, config,
+    classification: { cls: 'bug', summary: 's', severity: null, botRef: null },
+  });
+  assert.doesNotMatch(withNeither.description, /Серьёзность/);
+  assert.doesNotMatch(withNeither.description, /Бот\/бизнес/);
+});
+
+test('description keeps blank separator lines between sections', () => {
+  const p = buildIssuePayload({
+    message, config,
+    classification: { cls: 'bug', summary: 's', severity: null, botRef: null },
+  });
+  assert.match(p.description, /\n\n/); // at least one real blank line survives
+});
